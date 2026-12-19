@@ -1,5 +1,14 @@
 # Mission Editor changelog
 
+## 1.0.12
+
+Use with tvtLobby 1.0.33. This release keeps protocol 3.
+
+- Set up Dynamic Mission objectives and deployments on the map. Validate positions and preview alternative layouts before saving.
+- Draw circular objectives, freeze zones, map areas and battlefield boundaries. Set the radius in metres or drag the edge.
+- Show or hide settlement names on vanilla and modded maps.
+- Enable spectator targets through obstacles by default for new missions.
+
 ## 1.0.11
 
 - Add a Mods page with resource scanning, loaded-addon selection, folder import and clipboard import/export in the game's mod-list format.

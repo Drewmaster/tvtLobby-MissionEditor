@@ -2,11 +2,11 @@
 
 Use Mission Editor to set up and edit your tvtLobby missions in Arma Reforger Workbench.
 
-**[Download Mission Editor 1.0.11 (ZIP)](https://github.com/Drewmaster/tvtLobby-MissionEditor/releases/download/v1.0.11/tvtLobby-MissionEditor-1.0.11.zip)**
+**[Download Mission Editor 1.0.12 (ZIP)](https://github.com/Drewmaster/tvtLobby-MissionEditor/releases/download/v1.0.12/tvtLobby-MissionEditor-1.0.12.zip)**
 
-For **tvtLobby 1.0.11**. Update both the addon and editor for this release, then restart Workbench. Later addon updates can keep using this editor unless Workbench asks for a new package.
+Use **tvtLobby 1.0.33** for the new map tools. Restart Workbench after updating the addon. Install this editor ZIP manually even if Workbench still accepts your previous version.
 
-This release adds mission mod selection with clipboard import/export, publishes settings for Creating and exposes spectator map visibility controls. New missions enable overhead spectator markers by default, with a personal toggle within mission permissions.
+Version 1.0.12 adds Dynamic Mission planning, circular zones and settlement names on the map.
 
 ## Install
 
@@ -19,6 +19,12 @@ This release adds mission mod selection with clipboard import/export, publishes 
 Workbench and Mission Editor connect on the same PC. Your default firewall and router settings are sufficient.
 
 [Installation help](INSTALL.md) · [Changelog](CHANGELOG.md) · [All releases](https://github.com/Drewmaster/tvtLobby-MissionEditor/releases) · [Developer notes](DEVELOPMENT.md)
+
+## Dynamic Mission
+
+Open **Map → Dynamic Mission** and select **Enable Dynamic Mission**. Choose a task, place candidate objectives and set the deployment rules for each side. Use **+ Attack** and **+ Defense** for manual positions.
+
+Use **Validate locations** to check the setup and **Randomize preview** to compare possible layouts. The preview leaves the saved world unchanged. Apply your changes and save the world. During Waiting, an administrator can regenerate the layout before the server deploys the groups and their vehicles.
 
 ## Mods and Creating settings
 
@@ -37,7 +43,17 @@ Import accepts this same format or a complete JSON array. Repeated IDs create on
 
 This list does not add project dependencies or copy addon files. Different known versions and missing mods produce a warning in Creating; the administrator can still attempt a launch. An incomplete resource scan preserves existing requirements.
 
-**Save mission** also publishes the mission's terrain name and public settings for Creating. Administrators can adjust the settings before launching; changes apply to that launch only. Save existing missions once with the updated addon, then publish the mission pack to expose this information on servers. If the Map column says **Not specified**, the scenario is missing its saved terrain name; this also applies to modded terrains. The packaged Crossroads and Borrowed Ground missions already include this information.
+**Save mission** also publishes the mission's terrain name and public settings for Creating. Administrators can adjust the settings before launching; changes apply to that launch only. Save existing missions once with the updated addon, then publish the mission pack to expose this information on servers. If the Map column says **Not specified**, the scenario is missing its saved terrain name; this also applies to modded terrains. The packaged Borrowed Ground mission already includes this information.
+
+## Circular zones
+
+In **Map**, choose **+ Zone / freeze contour** for an objective or manual freeze zone, **+ Area** for a map graphic or **+ Battlefield boundary** for a playable boundary. Set **Shape** to **Circle** on the right. Click the center and then the edge, or enter **Radius (m)** and click the center. Drag the center to move the circle or drag the edge to resize it. Click **Apply**, then **Save world**.
+
+These circles are saved as 64-point contours. Switch to **Polygon** to edit individual vertices. **+ Freeze circle** keeps the native circle and its separate warning radius.
+
+## Place names
+
+**Map → Place names** shows towns, cities and villages by default. Names come from the world's settlement markers, including those on modded terrains. Zoom in to separate nearby labels. Turn off **Place names** to hide them while editing.
 
 ## Random starts
 

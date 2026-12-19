@@ -9,7 +9,7 @@ using System.Windows.Forms;
 namespace TvtLobby.MissionEditor
 {
     // Edits the map's one local draft. The containing map owns Apply and Save.
-    public sealed class RandomStartsPanel : UserControl
+    public sealed partial class RandomStartsPanel : UserControl
     {
         sealed class Choice
         {
@@ -84,7 +84,7 @@ namespace TvtLobby.MissionEditor
             bool newWorld=view==null||view.WorldPath!=scene.WorldPath;view=scene;
             if(reset||newWorld||!Dirty)
             {
-                draft=(scene.RandomStarts??new RandomStartData()).Copy();string original=json.Serialize(draft);
+                draft=(scene.RandomStarts??new RandomStartData()).Copy();if(draft.Dynamic==null)draft.Dynamic=new DynamicSettings();dynamicPreview=null;string original=json.Serialize(draft);
                 if(draft.Version==1)
                 {
                     int mode=draft.Bundles.Count==0||draft.Bundles.All(b=>b.Mode==0)?0:draft.Bundles.All(b=>b.Mode==1)?1:-1;
@@ -97,21 +97,30 @@ namespace TvtLobby.MissionEditor
             selected.RemoveWhere(id=>!draft.Points.Any(p=>p.Id==id));Fill();
         }
         public RandomStartData Data {get{return draft;}}
-        public string ValidateDraft(){if(!Supported)return "Update the addon and reopen Workbench to edit random starts.";if(!String.IsNullOrEmpty(view.RandomStartsProblem))return view.RandomStartsProblem;return draft.Validate(view.StartObjects??new List<StartObject>());}
-        public IEnumerable<MapRow> Rows(){return draft.Points.Select(p=>new MapRow{Key="start:"+p.Id,Kind="Random start",Title=p.Name,Name=p.Name,Points=new List<MapPoint>{new MapPoint{X=p.X,Y=p.Y,Z=p.Z}}});}
+        public string ValidateDraft(){if(!Supported)return "Update the addon and reopen Workbench to edit random starts.";if(!String.IsNullOrEmpty(view.RandomStartsProblem))return view.RandomStartsProblem;
+            if(draft.Dynamic.Enabled!=0){
+                var config=draft.Dynamic;
+                if(String.IsNullOrWhiteSpace(config.Task))return "Choose an objective in Dynamic Mission.";
+                if(String.IsNullOrEmpty(config.Attack)||String.IsNullOrEmpty(config.Defense)||config.Attack==config.Defense)return "Choose two different factions in Dynamic Mission.";
+                if(!draft.Points.Any(p=>p.Variant=="DM.Objective"))return "Place an objective location.";
+            }
+            return draft.Validate(view.StartObjects??new List<StartObject>());}
+        public IEnumerable<MapRow> Rows(){return draft.Points.Select(p=>new MapRow{Key="start:"+p.Id,Kind=DynamicPoint(p)?p.Variant.Substring(3):"Random start",Title=p.Name,Name=p.Name,Points=new List<MapPoint>{new MapPoint{X=p.X,Y=p.Y,Z=p.Z}}});}
         public bool Select(IEnumerable<string> ids)
         {
             if(CanActivate!=null&&!CanActivate())return false;
             var next=ids.ToArray();selected.Clear();foreach(string id in next)if(draft.Points.Any(p=>p.Id==id))selected.Add(id);
-            Active=true;if(Activated!=null)Activated();FillSelection();if(SelectionChanged!=null)SelectionChanged();Tell("Select start points, then tick what may start there in the sidebar. Apply saves all random-start edits together.");canvas.Invalidate();return true;
+            Active=true;if(Activated!=null)Activated();
+            if(next.Length>0)SwitchDynamic(draft.Points.Any(p=>selected.Contains(p.Id)&&DynamicPoint(p)));
+            FillSelection();if(SelectionChanged!=null)SelectionChanged();if(!dynamicOpen)Tell("Select start points, then tick what may start there in the sidebar. Apply saves all random-start edits together.");canvas.Invalidate();return true;
         }
         public void StartAdding()
         {
             if(!Supported){Tell("Update the addon and reopen Workbench to add random starts.");return;}
             if(!String.IsNullOrEmpty(view.RandomStartsProblem)){Tell(view.RandomStartsProblem);return;}
-            if(!Select(new string[0]))return;adding=true;canvas.Focus();Tell("Click to place start points. Esc stops placing. Select points, then tick what may start there; Apply saves them together.");
+            if(!Select(new string[0]))return;SwitchDynamic(false);adding=true;canvas.Focus();Tell("Click to place start points. Esc stops placing. Select points, then tick what may start there; Apply saves them together.");
         }
-        public void Deactivate(){Active=false;adding=false;}
+        public void Deactivate(){Active=false;adding=false;SwitchDynamic(false);}
         public void FocusSelection()
         {
             var points=draft.Points.Where(p=>selected.Contains(p.Id)).ToList();if(points.Count==0)return;
@@ -119,11 +128,12 @@ namespace TvtLobby.MissionEditor
         }
         void Fill()
         {
-            loading=true;method.SelectedIndex=draft.SelectionMode;enabled.Checked=draft.Enabled!=0;seed.Value=draft.Seed;loading=false;Enabled=Supported;FillSelection();
+            loading=true;method.SelectedIndex=draft.SelectionMode;enabled.Checked=draft.Enabled!=0;seed.Value=draft.Seed;loading=false;Enabled=Supported;FillSelection();if(dynamicOpen)BuildDynamic();
         }
         void FillSelection()
         {
             var points=draft.Points.Where(p=>selected.Contains(p.Id)).ToList();
+            if(dynamicOpen){RefreshLocation();return;}
             selection.Text=points.Count==0?"Select or place a start point":points.Count==1?points[0].Name:points.Count+" start points selected";
             placement.SelectedObjects=points.Select(p=>(object)new StartPointProperties(p)).ToArray();
             placement.Enabled=points.All(p=>p.ReadOnly==0);
@@ -214,13 +224,13 @@ namespace TvtLobby.MissionEditor
         }
         void Commit()
         {
-            string now=json.Serialize(draft);if(now==last)return;undo.Push(last);redo.Clear();last=now;preview=null;canvas.Invalidate();if(Changed!=null)Changed();
+            string now=json.Serialize(draft);if(now==last)return;undo.Push(last);redo.Clear();last=now;preview=null;dynamicPreview=null;if(resultText!=null&&!resultText.IsDisposed)resultText.Text="";canvas.Invalidate();if(Changed!=null)Changed();
         }
         public void Undo(){Restore(undo,redo);}
         public void Redo(){Restore(redo,undo);}
         void Restore(Stack<string> source,Stack<string> target)
         {
-            if(source.Count==0)return;target.Push(last);last=source.Pop();draft=json.Deserialize<RandomStartData>(last);selected.RemoveWhere(id=>!draft.Points.Any(p=>p.Id==id));preview=null;Fill();canvas.Invalidate();if(Changed!=null)Changed();
+            if(source.Count==0)return;target.Push(last);last=source.Pop();draft=json.Deserialize<RandomStartData>(last);selected.RemoveWhere(id=>!draft.Points.Any(p=>p.Id==id));preview=null;dynamicPreview=null;Fill();canvas.Invalidate();if(Changed!=null)Changed();
         }
         public void Discard(){SetScene(view,true);saved=last;undo.Clear();redo.Clear();adding=false;canvas.Invalidate();if(Changed!=null)Changed();}
         static double Distance(PointF a,PointF b){return Math.Sqrt((a.X-b.X)*(a.X-b.X)+(a.Y-b.Y)*(a.Y-b.Y));}
@@ -232,11 +242,11 @@ namespace TvtLobby.MissionEditor
             if(adding)
             {
                 if(draft.Points.Count>=256){Tell("Maximum 256 start points.");return true;}
-                int number=1;while(draft.Points.Any(p=>p.Name=="Start "+number))number++;
-                var point=new StartPoint{Name="Start "+number,X=world.X,Z=world.Z};draft.Points.Add(point);Commit();Select(new[]{point.Id});return true;
+                string prefix=dynamicOpen?dynamicRole.Substring(3)+" ":"Start ";int number=1;while(draft.Points.Any(p=>p.Name==prefix+number))number++;
+                var point=new StartPoint{Name=prefix+number,Variant=dynamicOpen?dynamicRole:"",X=world.X,Z=world.Z};draft.Points.Add(point);Commit();Select(new[]{point.Id});return true;
             }
             var current=draft.Points.FirstOrDefault(p=>selected.Contains(p.Id));
-            if(Active&&selected.Count==1&&current!=null&&current.ReadOnly==0&&Distance(Tip(current),e.Location)<11){rotating=true;canvas.Capture=true;return true;}
+            if(Active&&!dynamicOpen&&selected.Count==1&&current!=null&&current.ReadOnly==0&&Distance(Tip(current),e.Location)<11){rotating=true;canvas.Capture=true;return true;}
             var hit=draft.Points.FirstOrDefault(p=>Distance(canvas.Projection.Screen(p.X,p.Z),e.Location)<12);if(hit==null)return false;
             var ids=selected.ToList();bool control=(ModifierKeys&Keys.Control)!=0;
             if(control){if(!ids.Remove(hit.Id))ids.Add(hit.Id);}else if(!ids.Contains(hit.Id)){ids.Clear();ids.Add(hit.Id);}
@@ -262,13 +272,19 @@ namespace TvtLobby.MissionEditor
         void Draw(Graphics g,MapProjection projection)
         {
             if(canvas.PlayerPreview)return;
+            if(dynamicOpen)DrawDynamic(g,projection);
             foreach(var p in draft.Points)
             {
                 var at=projection.Screen(p.X,p.Z);bool chosen=selected.Contains(p.Id)&&Active;Color color=chosen?Color.White:EditorTheme.Amber;
+                if(DynamicPoint(p)){
+                    if(!chosen)color=p.Variant=="DM.Attack"?Color.Salmon:p.Variant=="DM.Defense"?Color.DeepSkyBlue:EditorTheme.Amber;
+                    using(var pen=new Pen(color,chosen?3:2))g.DrawPolygon(pen,new[]{new PointF(at.X,at.Y-9),new PointF(at.X+9,at.Y),new PointF(at.X,at.Y+9),new PointF(at.X-9,at.Y)});
+                    Label(g,p.Name,at.X+12,at.Y+10,color);continue;
+                }
                 using(var pen=new Pen(color,chosen?3:2)){g.DrawEllipse(pen,at.X-8,at.Y-8,16,16);pen.EndCap=LineCap.ArrowAnchor;g.DrawLine(pen,at,Tip(p));}
                 Label(g,p.Name,at.X+12,at.Y+10,color);
             }
-            if(!Active&&preview==null)return;
+            if(dynamicOpen||(!Active&&preview==null))return;
             var focus=assignments.SelectedItems.Cast<ListViewItem>().Select(i=>(Choice)i.Tag).Where(c=>c.Bundle!=null).Select(c=>c.Bundle).ToList();
             if(focus.Count==0)focus=draft.Bundles.Where(b=>b.Points.Any(selected.Contains)).ToList();
             foreach(var b in preview==null?focus:draft.Bundles)

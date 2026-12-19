@@ -109,8 +109,17 @@ namespace TvtLobby.MissionEditor
         public MapRow Copy() { var json = new JavaScriptSerializer(); return json.Deserialize<MapRow>(json.Serialize(this)); }
         public override string ToString() { return Kind + " · " + (String.IsNullOrEmpty(Title) ? Name : Title) + (ReadOnly ? " [read only]" : ""); }
     }
+    public sealed class MapPlace
+    {
+        public string Name { get; set; }
+        public double X { get; set; }
+        public double Z { get; set; }
+        public int Rank { get; set; }
+    }
     public sealed class MapReply
     {
+        public List<MapPlace> Places { get; set; }
+        public int DynamicVersion{get;set;} public DynamicPreview DynamicPreview{get;set;}
         public int RandomStartsVersion{get;set;} public string RandomStartsProblem{get;set;}
         public RandomStartData RandomStarts{get;set;} public List<StartObject> StartObjects{get;set;}
         public MapReply() { Objectives=new List<EndChoice>();Icons=new List<MapIcon>(); Colors=new List<string>(); AddonRoots=new List<string>(); Rows = new List<MapRow>(); BackgroundCandidates = new List<string>(); }
@@ -193,14 +202,5 @@ namespace TvtLobby.MissionEditor
         [Category("Battlefield")] public bool Enabled { get { return row.Enabled; } set { row.Enabled = value; } }
         [Category("Battlefield")] public double ReturnSeconds { get { return row.ReturnSeconds; } set { row.ReturnSeconds = value; } }
         [Category("Battlefield")] public bool KillAfterDeadline { get { return row.KillAfterDeadline; } set { row.KillAfterDeadline = value; } }
-    }
-    public sealed class FreezeCircleProperties
-    {
-        readonly MapRow row;
-        public FreezeCircleProperties(MapRow row) { this.row=row; }
-        [Category("Native freeze circle"), Description("Outer boundary in metres. Leaving your faction's combined territory kills the character during freeze.")]
-        public double Radius {get{return row.Radius;}set{row.Radius=value;}}
-        [Category("Native freeze circle"), Description("Distance from the center at which the vanilla directional warning starts; must not exceed the outer radius.")]
-        public double WarningRadius {get{return row.WarnRadius;}set{row.WarnRadius=value;}}
     }
 }

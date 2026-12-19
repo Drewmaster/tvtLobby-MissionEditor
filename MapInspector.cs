@@ -32,7 +32,7 @@ namespace TvtLobby.MissionEditor
                 Heading(row.Title);Note("Placed object · "+row.Name+"\n"+row.EngineKey+"\nPosition is read only. Use Select in World Editor to edit it.");
                 if(row.Kind=="Group")GroupFreeze(row);return;
             }
-            if(row.Kind=="FreezeCircle") { SelectedObject=new FreezeCircleProperties(row);GroupAssignments(row);return; }
+            if(row.Kind=="FreezeCircle") { Note("The warning starts at the inner radius. Leaving your faction's combined territory during freeze is fatal.");GroupAssignments(row);return; }
             if(row.Kind=="Boundary") { SelectedObject=new BoundaryProperties(row);Note("This boundary controls return to the battlefield. Empty audience and groups means everyone.");Subjects("Apply restriction to",row.AppliesTo);BoundaryGroups(row); }
             if(row.Kind=="Zone") { Heading("Zone contour");Note("Use this existing contour in Objectives, or assign it to groups as a manual freeze area below.");GroupAssignments(row); }
             if(row.Kind=="Zone"||row.Kind=="Boundary") {Toggle("Show this contour on the game map",row.ShowMap,v=>{row.ShowMap=v;ShowRow(row,scene,assets);});if(!row.ShowMap)return;}

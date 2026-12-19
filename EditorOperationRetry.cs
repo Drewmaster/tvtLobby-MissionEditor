@@ -18,7 +18,7 @@ namespace TvtLobby.MissionEditor
     public static class EditorOperationRetry
     {
         static readonly object Gate=new object();
-        static readonly HashSet<string> Reads=new HashSet<string>{"snapshot","validate","prepare","faction_prepare","choices","background"};
+        static readonly HashSet<string> Reads=new HashSet<string>{"snapshot","dynamicpreview","dynamicvalidate","validate","prepare","faction_prepare","choices","background"};
         public static string DirectoryPath=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"tvtLobby","PendingOperations");
         static JavaScriptSerializer Json(){return new JavaScriptSerializer{MaxJsonLength=32*1024*1024};}
         static string Get(IDictionary<string,object> data,string key){object value;return data.TryGetValue(key,out value)?Convert.ToString(value):"";}

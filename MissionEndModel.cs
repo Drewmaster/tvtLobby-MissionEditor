@@ -8,7 +8,7 @@ namespace TvtLobby.MissionEditor
     public sealed class EndChoice
     {
         public string Key{get;set;} public string Name{get;set;} public int Slots{get;set;}
-        public int Control{get;set;} public List<string> Owners{get;set;}
+        public string TaskClass{get;set;} public int Control{get;set;} public List<string> Owners{get;set;}
         public string InitialOwner{get;set;} public List<string> Members{get;set;}
         public EndChoice(){Owners=new List<string>();Members=new List<string>();InitialOwner="";}
         public override string ToString(){return Name;}

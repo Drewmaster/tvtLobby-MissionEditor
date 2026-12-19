@@ -40,9 +40,10 @@ namespace TvtLobby.MissionEditor
     }
     public sealed class RandomStartData
     {
+        public DynamicSettings Dynamic{get;set;}
         public int Version{get;set;} public int Enabled{get;set;} public int Seed{get;set;} public int SelectionMode{get;set;} public int WorldPoints{get;set;}
         public List<StartPoint> Points{get;set;} public List<StartBundle> Bundles{get;set;}
-        public RandomStartData(){Version=2;WorldPoints=1;Points=new List<StartPoint>();Bundles=new List<StartBundle>();}
+        public RandomStartData(){Dynamic=new DynamicSettings();Version=2;WorldPoints=1;Points=new List<StartPoint>();Bundles=new List<StartBundle>();}
         public int ModeOf(StartBundle b){return Version>=2?SelectionMode:b.Mode;}
         private string PoolOf(StartBundle b){return Version>=2?"mission":b.Pool??"";}
         public void UseMissionMode(int mode){Version=2;SelectionMode=mode;foreach(var b in Bundles){b.IncludeVehicles=1;b.Mode=0;b.Pool="";}}

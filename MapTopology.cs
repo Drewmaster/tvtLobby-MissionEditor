@@ -10,7 +10,7 @@ namespace TvtLobby.MissionEditor
     // TOPO stores terrain-relative X and a north-origin Y (opposite world Z).
     // Convert once to world X/Z using the same terrain bounds as the raster.
     // Never regenerate a full terrain or estimate buildings from AABBs.
-    public sealed class MapTopology : IDisposable
+    public sealed partial class MapTopology : IDisposable
     {
         sealed class Feature : IDisposable
         {
@@ -152,6 +152,26 @@ namespace TvtLobby.MissionEditor
                     int type=Count(r,end,32);var p=Points(r,end,lod==0);
                     if(lod!=0||p.Length<2)continue;
                     var f=new Feature{Kind=2,Type=type,Bounds=Bounds(p),Line=new GraphicsPath()};features.Add(f);f.Line.AddLines(p);PowerLines++;
+                }
+            }
+        }
+        // Offline replay export reuses the editor's validated geometry and world
+        // projection. TVTG v1: header, then kind/type/reserved/count + float X/Z.
+        // No mission objects, author-only overlays or static icon descriptors.
+        public void WriteReplayLayers(Stream output)
+        {
+            int vertices=0;
+            foreach(var f in features)vertices=checked(vertices+(f.Kind==2?f.Line:f.Fill).PointCount);
+            if(features.Count>500000||vertices>2000000)throw new InvalidDataException("Replay geometry exceeds the supported size.");
+            using(var w=new BinaryWriter(output,Encoding.UTF8,true))
+            {
+                w.Write(Encoding.ASCII.GetBytes("TVTG"));w.Write(1);w.Write(features.Count);w.Write(vertices);
+                foreach(var f in features)
+                {
+                    var points=(f.Kind==2?f.Line:f.Fill).PathPoints;
+                    if(f.Kind==0&&points.Length%4!=0)throw new InvalidDataException("Invalid exported road mesh.");
+                    w.Write((byte)f.Kind);w.Write((byte)f.Type);w.Write((ushort)0);w.Write(points.Length);
+                    foreach(var p in points){w.Write(p.X);w.Write(p.Y);}
                 }
             }
         }
