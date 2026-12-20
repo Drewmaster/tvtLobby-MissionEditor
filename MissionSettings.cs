@@ -24,7 +24,7 @@ namespace TvtLobby.MissionEditor
         public int WeatherChanges {get;set;} public decimal DaySpeed {get;set;} public decimal NightSpeed {get;set;}
         public string Weather {get;set;} public string EnvironmentProblem {get;set;}
         public List<string> WeatherOptions {get;set;}
-        public MissionSettings(){EndDisplay=EndSound=EndChat=1;EndDelay=EndSeconds=10;EndDrawText="Mission ended in a draw.";RemoveBodies=1;SquadPercent=75;FreezeSeconds=300;CountdownSeconds=5;CharacterDamage=VehicleDamage=1;Hour=8;Day=Month=1;Year=1989;DaySpeed=NightSpeed=1;Weather="";WeatherOptions=new List<string>();}
+        public MissionSettings(){EndDisplay=3;EndSound=EndChat=1;EndDelay=EndSeconds=10;EndDrawText="Mission ended in a draw.";RemoveBodies=1;SquadPercent=75;FreezeSeconds=300;CountdownSeconds=5;CharacterDamage=VehicleDamage=1;Hour=8;Day=Month=1;Year=1989;DaySpeed=NightSpeed=1;Weather="";WeatherOptions=new List<string>();}
         public MissionSettings Clone(){return (MissionSettings)MemberwiseClone();}
         public string Fingerprint()
         {

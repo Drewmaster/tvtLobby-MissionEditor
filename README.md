@@ -2,11 +2,11 @@
 
 Use Mission Editor to set up and edit your tvtLobby missions in Arma Reforger Workbench.
 
-**[Download Mission Editor 1.0.12 (ZIP)](https://github.com/Drewmaster/tvtLobby-MissionEditor/releases/download/v1.0.12/tvtLobby-MissionEditor-1.0.12.zip)**
+**[Download Mission Editor 1.0.13 (ZIP)](https://github.com/Drewmaster/tvtLobby-MissionEditor/releases/download/v1.0.13/tvtLobby-MissionEditor-1.0.13.zip)**
 
-Use **tvtLobby 1.0.33** for the new map tools. Restart Workbench after updating the addon. Install this editor ZIP manually even if Workbench still accepts your previous version.
+Use **tvtLobby 1.0.36** with this editor. Restart Workbench after updating the addon. Install this editor ZIP manually even if Workbench still accepts your previous version.
 
-Version 1.0.12 adds Dynamic Mission planning, circular zones and settlement names on the map.
+Version 1.0.13 updates the defaults for result announcements and group access to bot inventories during freeze. It also explains the warning distance beyond a custom freeze zone.
 
 ## Install
 

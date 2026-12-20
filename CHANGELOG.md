@@ -1,5 +1,15 @@
 # Mission Editor changelog
 
+## Unreleased
+
+## 1.0.13
+
+Use with tvtLobby 1.0.36. This release keeps protocol 3.
+
+- New missions default to no result announcement before debriefing.
+- All members can open the inventories of bots in their group during freeze by default.
+- The freeze settings show how far players can move beyond a custom contour before they die.
+
 ## 1.0.12
 
 Use with tvtLobby 1.0.33. This release keeps protocol 3.

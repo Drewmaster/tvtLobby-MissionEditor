@@ -68,7 +68,7 @@ namespace TvtLobby.MissionEditor
             enabled.CheckedChanged+=(s,e)=>Changed();tabs.Row(p,"Enabled","Restrict players during freeze","Uses vanilla warning effects and death beyond the allowed territory.",enabled,1);
             manualOverrides.CheckedChanged+=(s,e)=>Changed();tabs.Row(p,"ManualOverrides","Allow custom replacements for individual groups","Assigned manual areas replace those groups' circles. Other groups keep automatic circles.",manualOverrides,0);
             automaticOptions=manualOverrides.Parent;
-            Number(p,"WarningBand","Contour warning distance inside boundary (m)",0.1m,5000,"For custom Vector Tool contours. Manually placed vanilla circles use their own warning and kill radii.");customOptions=controls["WarningBand"].Parent;
+            Number(p,"WarningBand","Warning distance outside the contour (m)",0.1m,5000,"Crossing a custom contour starts the warning. Going farther than this distance kills the character. Freeze circles keep their own warning and kill radii.");customOptions=controls["WarningBand"].Parent;
             EditorTheme.Add(p,EditorTheme.Button("Create / edit custom zones on the map",openMap,true));
             tabs.Note(p,"Crossing the outer boundary kills the character without a return countdown. No punishment during freeze hold or technical pause. No teleportation of players or vehicles. The restriction is horizontal, as in vanilla.");
             tabs.Note(p,"Restrictions and native warning effects end with freeze. Automatic entities are removed; manual source objects remain. A later combat pause does not recreate areas.");
@@ -133,7 +133,8 @@ namespace TvtLobby.MissionEditor
             controls["Template"].Enabled=controls["Radius"].Enabled=auto;controls["WarningBand"].Enabled=mode>0;
             controls["Mode"].Enabled=enabled.Checked;warningRadius.Enabled=auto;automaticOptions.Visible=auto;customOptions.Visible=mode==2;
             controls["Radius"].Parent.Visible=warningRadius.Parent.Visible=auto;controls["Template"].Parent.Visible=auto;
-            boundarySummary.Text=auto?"From the group center: warning at "+warningRadius.Value.ToString("0.#")+" m · death beyond "+((NumericUpDown)controls["Radius"]).Value.ToString("0.#")+" m":"Custom circles keep their own radii. Assign created areas to groups below.";
+            boundarySummary.Text=auto?"From the group center: warning at "+warningRadius.Value.ToString("0.#")+" m · death beyond "+((NumericUpDown)controls["Radius"]).Value.ToString("0.#")+" m":"Custom contours warn at the line. Freeze circles keep their own radii.";
+            if(mode==2||mode==3)boundarySummary.Text+="\nCustom contours: death beyond "+((NumericUpDown)controls["WarningBand"]).Value.ToString("0.#")+" m outside the line.";
             groupRows.Enabled=mode>0;tabs.UpdateValues(mode==0?"No spatial freeze restriction":mode==2?"Custom areas · group assignments":"Automatic areas · fixed group starts");
             bool available=current!=null&&current.Version==3;tabs.Enabled=available;apply.Enabled=available&&dirty&&!conflict&&String.IsNullOrEmpty(current.Problem);reload.Enabled=available&&dirty;
             message.Text=!available?"Refresh after reopening Workbench.":!String.IsNullOrEmpty(current.Problem)?current.Problem:conflict?"World changed. Draft kept; Reload fields before Apply.":dirty?"Unapplied changes. Apply, then Save mission.":"Native Undo before Save. Contours are edited in the connected map.";

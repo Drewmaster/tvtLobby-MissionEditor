@@ -73,7 +73,7 @@ namespace TvtLobby.MissionEditor
     {
         public int Enabled{get;set;} public int Display{get;set;} public decimal Seconds{get;set;} public int Pinned{get;set;} public int Sound{get;set;} public int Chat{get;set;}
         public decimal DebriefDelay{get;set;} public string Recipient{get;set;} public string DrawText{get;set;}
-        public EndProfile(){Enabled=Display=Sound=Chat=1;Seconds=DebriefDelay=10;Recipient="";DrawText="Mission ended in a draw.";}
+        public EndProfile(){Display=3;Enabled=Sound=Chat=1;Seconds=DebriefDelay=10;Recipient="";DrawText="Mission ended in a draw.";}
     }
     public sealed class MissionEndData
     {
