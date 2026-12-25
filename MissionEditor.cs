@@ -10,8 +10,8 @@ using System.Threading.Tasks;
 using System.Web.Script.Serialization;
 using System.Windows.Forms;
 
-[assembly: AssemblyFileVersion("1.0.13.0")]
-[assembly: AssemblyInformationalVersion("1.0.13")]
+[assembly: AssemblyFileVersion("1.0.14.0")]
+[assembly: AssemblyInformationalVersion("1.0.14")]
 
 namespace TvtLobby.MissionEditor
 {

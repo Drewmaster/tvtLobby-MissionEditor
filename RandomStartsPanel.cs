@@ -100,6 +100,8 @@ namespace TvtLobby.MissionEditor
         public string ValidateDraft(){if(!Supported)return "Update the addon and reopen Workbench to edit random starts.";if(!String.IsNullOrEmpty(view.RandomStartsProblem))return view.RandomStartsProblem;
             if(draft.Dynamic.Enabled!=0){
                 var config=draft.Dynamic;
+                if(view.DynamicVersion!=DynamicSettings.EditorVersion)return "Reload the updated addon in Workbench to use Dynamic Mission.";
+                if(config.Boundary==0&&config.Depth<=config.Gap+config.LineWidth)return "Depth must exceed gap plus line width.";
                 if(String.IsNullOrWhiteSpace(config.Task))return "Choose an objective in Dynamic Mission.";
                 if(String.IsNullOrEmpty(config.Attack)||String.IsNullOrEmpty(config.Defense)||config.Attack==config.Defense)return "Choose two different factions in Dynamic Mission.";
                 if(!draft.Points.Any(p=>p.Variant=="DM.Objective"))return "Place an objective location.";
@@ -222,9 +224,11 @@ namespace TvtLobby.MissionEditor
             if(selected.Count==0)return;draft.Points.RemoveAll(p=>selected.Contains(p.Id));foreach(var b in draft.Bundles)b.Points.RemoveAll(selected.Contains);draft.Bundles.RemoveAll(b=>b.Points.Count==0);if(draft.Bundles.Count==0)draft.Enabled=0;
             selected.Clear();Commit();Fill();if(SelectionChanged!=null)SelectionChanged();
         }
-        void Commit()
+        void Commit(bool keepDynamicPreview=false)
         {
-            string now=json.Serialize(draft);if(now==last)return;undo.Push(last);redo.Clear();last=now;preview=null;dynamicPreview=null;if(resultText!=null&&!resultText.IsDisposed)resultText.Text="";canvas.Invalidate();if(Changed!=null)Changed();
+            string now=json.Serialize(draft);if(now==last)return;undo.Push(last);redo.Clear();last=now;preview=null;
+            if(!keepDynamicPreview){dynamicPreview=null;if(resultText!=null&&!resultText.IsDisposed)resultText.Text="";}
+            canvas.Invalidate();if(Changed!=null)Changed();
         }
         public void Undo(){Restore(undo,redo);}
         public void Redo(){Restore(redo,undo);}
@@ -277,7 +281,7 @@ namespace TvtLobby.MissionEditor
             {
                 var at=projection.Screen(p.X,p.Z);bool chosen=selected.Contains(p.Id)&&Active;Color color=chosen?Color.White:EditorTheme.Amber;
                 if(DynamicPoint(p)){
-                    if(!chosen)color=p.Variant=="DM.Attack"?Color.Salmon:p.Variant=="DM.Defense"?Color.DeepSkyBlue:EditorTheme.Amber;
+                    if(!chosen)color=p.Variant=="DM.Attack"?draft.Dynamic.SideColor(true):p.Variant=="DM.Defense"?draft.Dynamic.SideColor(false):EditorTheme.Amber;
                     using(var pen=new Pen(color,chosen?3:2))g.DrawPolygon(pen,new[]{new PointF(at.X,at.Y-9),new PointF(at.X+9,at.Y),new PointF(at.X,at.Y+9),new PointF(at.X-9,at.Y)});
                     Label(g,p.Name,at.X+12,at.Y+10,color);continue;
                 }

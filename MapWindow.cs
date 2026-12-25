@@ -114,6 +114,13 @@ namespace TvtLobby.MissionEditor
             right.RowStyles.Add(new RowStyle(SizeType.AutoSize));right.RowStyles.Add(new RowStyle(SizeType.Percent,80));right.RowStyles.Add(new RowStyle(SizeType.AutoSize));right.RowStyles.Add(new RowStyle(SizeType.Percent,20));right.RowStyles.Add(new RowStyle(SizeType.Absolute,25));
             description.AutoSize=true;description.MaximumSize=new Size(316,0);description.Padding=new Padding(4);description.Text="Choose an object or draw a new one.";
             properties.Dock=DockStyle.Fill;properties.PropertyValueChanged+=(s,e)=>{dirty=true;canvas.Invalidate();};
+            properties.MarkerSourceChanged+=()=>{
+                if(loading||canvas.Draft==null)return;
+                canvas.Drawing=false;canvas.SelectedVertex=-1;ground.Checked=false;
+                UpdateMarkerAccess(canvas.Draft);SyncGeometry(true);
+                Text="tvtLobby | Mission Editor — Map *";
+                status.Text=canvas.Locked?"Marker positioned at its source. Apply to save the link.":"Marker detached. Drag to reposition or Apply to keep this position.";
+            };
             properties.FreezeDraftChanged+=settings=>{freezeDraft=settings;freezeDirty=true;Text="tvtLobby | Mission Editor — Map *";};
             properties.FreezeChanged+=async settings=>{freezeDraft=settings;freezeDirty=true;await ApplyDrafts();};
             vertices.Dock=DockStyle.Fill;vertices.AutoGenerateColumns=false;vertices.AllowUserToAddRows=false;vertices.AllowUserToDeleteRows=false;vertices.RowHeadersVisible=false;
@@ -286,20 +293,31 @@ namespace TvtLobby.MissionEditor
             loading=savedLoading;
             vertices.Refresh();
         }
+        private bool CanEditLinkedIcon(MapRow row)
+        {
+            return row!=null&&row.Kind=="Icon"&&!row.ReadOnly&&view!=null&&view.MarkerSourceVersion==1;
+        }
+        private void UpdateMarkerAccess(MapRow row)
+        {
+            canvas.Locked=row!=null&&(row.ReadOnly||!String.IsNullOrEmpty(row.Source));
+            properties.Enabled=!canvas.Locked||CanEditLinkedIcon(row)||(row!=null&&row.Kind=="Group");
+            vertices.ReadOnly=canvas.Locked;ground.Enabled=!canvas.Locked;
+            description.Text=row==null?"Choose an object or draw a new one.":row.Kind+" · "+(String.IsNullOrEmpty(row.Name)?"New object":row.Name)+"\n"+
+                (row.Kind=="Group"||row.Kind=="Vehicle"?"Placed object. Select in World Editor to edit its position.":
+                canvas.Locked&&CanEditLinkedIcon(row)?"Position linked to "+row.Source+". Select None to move the marker manually.":
+                canvas.Locked?"Inherited / locked layer or linked geometry: edit its source in Workbench.":"Appearance updates directly on this map. Player preview filters the initial visibility by phase and faction.");
+        }
         private void SetDraft(MapRow row,bool drawing)
         {
             loading=true;canvas.Draft=row;canvas.Drawing=drawing;canvas.SelectedVertex=-1;dirty=drawing;
-            canvas.Locked=row!=null&&(row.ReadOnly||!String.IsNullOrEmpty(row.Source));
             properties.ShowRow(row,view,assets);
-            properties.Enabled=!canvas.Locked||(row!=null&&row.Kind=="Group");vertices.ReadOnly=canvas.Locked;ground.Checked=drawing;ground.Enabled=!canvas.Locked;
+            ground.Checked=drawing;UpdateMarkerAccess(row);
             entityName.Text=row==null?"":row.Name;entityName.ReadOnly=row==null||!String.IsNullOrEmpty(row.Key);
             string targetLayer=row==null?"":MapRow.DefaultLayer(row.Kind);
             layerName.Text=row==null?"":String.IsNullOrEmpty(row.Key)?"Create in: "+targetLayer:"Layer: "+row.Layer;
             moveLayer.Text="Move to "+targetLayer;
             moveLayer.Visible=row!=null&&!String.IsNullOrEmpty(row.Key)&&row.CanMoveLayer&&!String.IsNullOrEmpty(targetLayer)&&row.Layer!=targetLayer;
             canvas.LoadShape();
-            description.Text=row==null?"Choose an object or draw a new one.":row.Kind+" · "+(String.IsNullOrEmpty(row.Name)?"New object":row.Name)+"\n"+
-                (row.Kind=="Group"||row.Kind=="Vehicle"?"Placed object. Select in World Editor to edit its position.":canvas.Locked?"Inherited / locked layer or linked geometry: edit its source in Workbench.":"Appearance updates directly on this map. Player preview filters the initial visibility by phase and faction.");
             SyncGeometry(true);
             Text="tvtLobby | Mission Editor — Map"+(dirty||freezeDirty||starts.Dirty?" *":"");loading=false;UpdateOrderButtons();canvas.Invalidate();
         }
@@ -316,7 +334,9 @@ namespace TvtLobby.MissionEditor
         private string ValidateDraft()
         {
             var row=canvas.Draft;if(row==null)return "Choose or draw an object first.";
-            if(canvas.Locked)return "This object is read only here.";
+            if(canvas.Locked&&!CanEditLinkedIcon(row))return "This object is read only here.";
+            if(row.Kind=="Icon"&&!String.IsNullOrEmpty(row.Source)&&(view.MarkerSources==null||!view.MarkerSources.Any(o=>o.Name==row.Source)))
+                return "Missing marker source. Choose another entity or select None.";
             if(canvas.Circle!=null&&canvas.Circle.Center==null)return "Click the map to place the circle center.";
             if(canvas.Circle!=null&&canvas.Drawing)return "Click the circle edge or press Enter on the map to accept the displayed radius.";
             if(row.Kind=="FreezeCircle"&&(!(row.Radius>=1&&row.Radius<=5000&&row.WarnRadius>=0&&row.WarnRadius<=row.Radius)))return "Use an outer radius of 1–5000m and a warning radius between 0 and the outer radius.";
@@ -343,7 +363,7 @@ namespace TvtLobby.MissionEditor
             if(operation=="freeze")request["FreezeZones"]=freezeDraft;
             if(operation=="reorder")request["Order"]=pendingOrder;
             bool simulate=operation=="dynamicpreview"||operation=="dynamicvalidate";
-            if(operation=="randomstarts"||simulate){request["RandomStarts"]=starts.Data.Copy();request["DynamicVersion"]=1;}
+            if(operation=="randomstarts"||simulate){request["RandomStarts"]=starts.Data.Copy();request["DynamicVersion"]=DynamicSettings.EditorVersion;}
             if(operation=="selectstarts")request["StartPointIds"]=starts.SelectedIds.ToArray();
             busy=true;UpdateConnection();
             status.Text=simulate?"Checking locations in Workbench…":operation=="snapshot"?"Reading map and world objects from Workbench…":"Applying map action in Workbench…";

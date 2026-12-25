@@ -9,6 +9,7 @@ namespace TvtLobby.MissionEditor
     public sealed partial class MapAppearanceEditor
     {
         MapRow mapRow; MapReply scene; MapAssets assets;
+        public event Action MarkerSourceChanged;
         public event Action<FreezeZoneSettings> FreezeChanged;
         public event Action<FreezeZoneSettings> FreezeDraftChanged;
         bool addingFreezeFields;
@@ -23,6 +24,40 @@ namespace TvtLobby.MissionEditor
         static string GroupReference(EditorGroup group){return !String.IsNullOrEmpty(group.Id)?group.Id:!String.IsNullOrEmpty(group.Name)&&group.Name!="(unnamed group)"?group.Name:"@"+group.Key;}
         void ColorField(string title,string value,Action<string> write){var c=new MapColorField(value);c.Changed+=(s,e)=>{write(c.Value);Notify();};EditorTheme.Add(rows,EditorTheme.Field(title,c));}
         MapStyle Style(){if(mapRow.Style==null)mapRow.Style=new MapStyle{PixelSize=56*mapRow.Scale,Tint=scene!=null&&mapRow.ColorIndex>=0&&mapRow.ColorIndex<scene.Colors.Count?scene.Colors[mapRow.ColorIndex]:"1 1 1 1"};return mapRow.Style;}
+        void SourceFields(MapRow row)
+        {
+            if(scene==null||scene.MarkerSourceVersion!=1)return;
+            var sources=(scene.MarkerSources??new List<MarkerSourceOption>())
+                .Where(o=>!String.IsNullOrEmpty(o.Name)&&(String.IsNullOrEmpty(row.Key)||o.Name!=row.Name))
+                .OrderByDescending(o=>o.Local).ThenBy(o=>o.Name,StringComparer.OrdinalIgnoreCase)
+                .GroupBy(o=>o.Name).Select(g=>g.First()).ToList();
+            var picker=new EditorCombo{Name="SourceEntity",DropDownWidth=440,MaxDropDownItems=14};
+            picker.Items.Add("None (manual position)");
+            picker.Items.AddRange(sources.Select(o=>o.Local?o.Name:o.Name+"  [inherited]").ToArray());
+            int index=String.IsNullOrEmpty(row.Source)?0:1+sources.FindIndex(o=>o.Name==row.Source);
+            if(index==0&&!String.IsNullOrEmpty(row.Source))
+                index=picker.Items.Add(row.Source+"  [missing]");
+            picker.SelectedIndex=index;
+            picker.AutoCompleteSource=AutoCompleteSource.ListItems;
+            picker.AutoCompleteMode=AutoCompleteMode.SuggestAppend;
+            var follow=new EditorToggle{Name="Follow",Text="Follow",AutoSize=true,Enabled=index>0&&index<=sources.Count,Checked=row.Follow};
+            follow.CheckedChanged+=(s,e)=>{row.Follow=follow.Checked;Notify();};
+            picker.SelectedIndexChanged+=(s,e)=>{
+                int choice=picker.SelectedIndex;
+                if(choice<0||choice>sources.Count){picker.SelectedIndex=index;return;}
+                index=choice;
+                var target=choice==0?null:sources[choice-1];
+                row.Source=target==null?"":target.Name;
+                follow.Enabled=target!=null;
+                if(target==null)follow.Checked=false;
+                else row.Points=new List<MapPoint>{new MapPoint{X=target.X,Y=target.Y,Z=target.Z}};
+                if(MarkerSourceChanged!=null)MarkerSourceChanged();
+                Notify();
+            };
+            EditorTheme.Add(rows,EditorTheme.Field("SourceEntity",picker));
+            EditorTheme.Add(rows,follow);
+            Note("Follow tracks the entity during play and hides the marker if it is deleted. Off uses its starting position.");
+        }
         public void ShowRow(MapRow row,MapReply value,MapAssets images)
         {
             mapRow=row;scene=value;assets=images;SelectedObject=null;
@@ -37,6 +72,7 @@ namespace TvtLobby.MissionEditor
             if(row.Kind=="Zone") { Heading("Zone contour");Note("Use this existing contour in Objectives, or assign it to groups as a manual freeze area below.");GroupAssignments(row); }
             if(row.Kind=="Zone"||row.Kind=="Boundary") {Toggle("Show this contour on the game map",row.ShowMap,v=>{row.ShowMap=v;ShowRow(row,scene,assets);});if(!row.ShowMap)return;}
             var style=row.Style??new MapStyle{PixelSize=56*row.Scale,Tint=scene!=null&&row.ColorIndex>=0&&row.ColorIndex<scene.Colors.Count?scene.Colors[row.ColorIndex]:"1 1 1 1"};
+            if(row.Kind=="Icon")SourceFields(row);
             Heading("Appearance · live on map");
             if(row.Kind=="Icon")
             {

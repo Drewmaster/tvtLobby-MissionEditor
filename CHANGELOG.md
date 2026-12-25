@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+## 1.0.14
+
+Use with tvtLobby 1.0.41. This release keeps protocol 3.
+
+- Select a named world entity as a map icon source and enable Follow to track it.
+- Set Frontline line thickness, offset and separate colors for attack and defense.
+- Preview the Frontline boundary using its full width and depth.
+
 ## 1.0.13
 
 Use with tvtLobby 1.0.36. This release keeps protocol 3.

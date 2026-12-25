@@ -51,6 +51,12 @@ namespace TvtLobby.MissionEditor
             return value;
         }
     }
+    public sealed class MarkerSourceOption
+    {
+        public string Name{get;set;}
+        public double X{get;set;} public double Y{get;set;} public double Z{get;set;}
+        public bool Local{get;set;}
+    }
     public sealed class MapPoint
     {
         public double X { get; set; }
@@ -119,6 +125,8 @@ namespace TvtLobby.MissionEditor
     public sealed class MapReply
     {
         public List<MapPlace> Places { get; set; }
+        public int MarkerSourceVersion{get;set;}
+        public List<MarkerSourceOption> MarkerSources{get;set;}
         public int DynamicVersion{get;set;} public DynamicPreview DynamicPreview{get;set;}
         public int RandomStartsVersion{get;set;} public string RandomStartsProblem{get;set;}
         public RandomStartData RandomStarts{get;set;} public List<StartObject> StartObjects{get;set;}

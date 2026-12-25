@@ -61,25 +61,30 @@ namespace TvtLobby.MissionEditor
     }
     public sealed class DynamicSettings
     {
+        public const int EditorVersion=3;
+        public int AttackColor{get;set;} public int DefenseColor{get;set;}
+        public Color SideColor(bool attack){return Color.FromArgb(255,Color.FromArgb(attack?AttackColor:DefenseColor));}
         public int Enabled{get;set;} public int AttackMode{get;set;} public int DefenseMode{get;set;}
         public int RandomDefense{get;set;} public int ClearTrees{get;set;} public int Boundary{get;set;}
         public int Arrow{get;set;} public int EvacOrigin{get;set;}
         public double AttackMin{get;set;} public double AttackMax{get;set;}
         public double DefenseMin{get;set;} public double DefenseMax{get;set;}
         public double Width{get;set;} public double Depth{get;set;} public double Gap{get;set;}
+        public double LineWidth{get;set;} public double FrontlineOffset{get;set;}
         public double Radius{get;set;} public double EvacRadius{get;set;}
         public string Task{get;set;} public string Attack{get;set;} public string Defense{get;set;}
         public List<string> Excluded{get;set;}
         public DynamicSettings()
         {
+            AttackColor=0xE5544D;DefenseColor=0x429DED;
             AttackMode=2;DefenseMode=1;Arrow=1;AttackMin=3800;AttackMax=4200;DefenseMax=300;
-            Width=4000;Depth=2000;Gap=15;Radius=800;EvacRadius=1000;
+            Width=4000;Depth=2000;Gap=15;LineWidth=20;Radius=800;EvacRadius=1000;
             Task=Attack=Defense="";Excluded=new List<string>();
         }
     }
     public sealed class DynamicLine
     {
-        public int Role{get;set;} public int Closed{get;set;}
+        public int Role{get;set;} public int Closed{get;set;} public double LineWidth{get;set;}
         public List<double> X{get;set;} public List<double> Z{get;set;}
     }
     public sealed class DynamicPreview
@@ -103,7 +108,7 @@ namespace TvtLobby.MissionEditor
         static bool DynamicPoint(StartPoint p){return (p.Variant??"").StartsWith("DM.",StringComparison.Ordinal);}
         public void OpenDynamic()
         {
-            if(view==null||view.DynamicVersion!=1){Tell("Reload the updated addon in Workbench to use Dynamic Mission.");return;}
+            if(view==null||view.DynamicVersion!=DynamicSettings.EditorVersion){Tell("Reload the updated addon in Workbench to use Dynamic Mission.");return;}
             if(!String.IsNullOrEmpty(view.RandomStartsProblem)){Tell(view.RandomStartsProblem);return;}
             if(!Select(new string[0]))return;
             SwitchDynamic(true);adding=false;
@@ -145,9 +150,9 @@ namespace TvtLobby.MissionEditor
             };
             return box;
         }
-        void DistanceField(string title,double value,Action<double> change)
+        void DistanceField(string title,double value,Action<double> change,int minimum=0,int increment=25)
         {
-            var number=new NumericUpDown{Minimum=0,Maximum=100000,Value=(decimal)Math.Max(0,Math.Min(100000,value)),Increment=25,BackColor=EditorTheme.Input,ForeColor=EditorTheme.Text};
+            var number=new NumericUpDown{Minimum=minimum,Maximum=100000,Value=(decimal)Math.Max(minimum,Math.Min(100000,value)),Increment=increment,BackColor=EditorTheme.Input,ForeColor=EditorTheme.Text};
             number.ValueChanged+=(s,e)=>{change((double)number.Value);Commit();};
             Pair(title,number);
         }
@@ -159,7 +164,31 @@ namespace TvtLobby.MissionEditor
         void Deploy(DynamicSettings c,bool attack,string[] factions)
         {
             Heading(attack?"Attack":"Defense");
-            Pair("Faction",ChoiceBox(factions,Array.IndexOf(factions,attack?c.Attack:c.Defense),i=>{if(attack)c.Attack=factions[i];else c.Defense=factions[i];},true));
+            var side=new TableLayoutPanel{ColumnCount=2,RowCount=1,Margin=Padding.Empty};
+            side.ColumnStyles.Add(new ColumnStyle(SizeType.Percent,100));
+            side.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute,40));
+            var faction=ChoiceBox(factions,Array.IndexOf(factions,attack?c.Attack:c.Defense),i=>{if(attack)c.Attack=factions[i];else c.Defense=factions[i];},true);
+            faction.Dock=DockStyle.Fill;side.Controls.Add(faction,0,0);
+            var swatch=new Button{Name=attack?"AttackColor":"DefenseColor",AccessibleName=attack?"Attack color":"Defense color",
+                FlatStyle=FlatStyle.Flat,Dock=DockStyle.Fill,Cursor=Cursors.Hand,BackColor=c.SideColor(attack),UseVisualStyleBackColor=false};
+            swatch.FlatAppearance.BorderColor=EditorTheme.Muted;
+            var tip=new ToolTip();
+            string hint=attack?"Attack arrow and rear limit":"Defense front limit or radius";
+            tip.SetToolTip(swatch,hint+"  #"+(swatch.BackColor.ToArgb()&0xFFFFFF).ToString("X6"));
+            swatch.Disposed+=(s,e)=>tip.Dispose();
+            swatch.Click+=(s,e)=>{
+                using(var picker=new ColorDialog{Color=swatch.BackColor,FullOpen=true}){
+                    if(picker.ShowDialog(this)==DialogResult.OK)swatch.BackColor=picker.Color;
+                }
+            };
+            swatch.BackColorChanged+=(s,e)=>{
+                int rgb=swatch.BackColor.ToArgb()&0xFFFFFF;
+                if(attack)c.AttackColor=rgb;else c.DefenseColor=rgb;
+                tip.SetToolTip(swatch,hint+"  #"+rgb.ToString("X6"));
+                Commit(keepDynamicPreview:true);
+            };
+            side.Controls.Add(swatch,1,0);
+            Pair("Faction",side);
             int mode=attack?c.AttackMode:c.DefenseMode;
             Pair("Placement",ChoiceBox(Modes,mode,i=>{if(attack)c.AttackMode=i;else c.DefenseMode=i;},true));
             if(mode>=1&&mode<=3)
@@ -237,9 +266,15 @@ namespace TvtLobby.MissionEditor
             Pair("Limits",ChoiceBox(new[]{"Frontline","Defense radius","Unlimited"},c.Boundary,i=>c.Boundary=i,true));
             if(c.Boundary==0)
             {
-                DistanceField("Width (m)",c.Width,v=>c.Width=v);DistanceField("Depth (m)",c.Depth,v=>c.Depth=v);DistanceField("Gap (m)",c.Gap,v=>c.Gap=v);
+                DistanceField("Width (m)",c.Width,v=>c.Width=v,1);
+                DistanceField("Depth (m)",c.Depth,v=>c.Depth=v,1);
+                DistanceField("Gap (m)",c.Gap,v=>c.Gap=v,0,1);
+                DistanceField("Offset (m)",c.FrontlineOffset,v=>c.FrontlineOffset=v,-100000);
+                var limitsHint=EditorTheme.Label("Width and depth are full spans. Gap is the clear space between lines. Positive offset moves the frontline toward the attackers, negative toward the defenders. The objective stays fixed.",9,EditorTheme.Muted);
+                limitsHint.MaximumSize=new Size(282,0);DynamicRow(limitsHint);
             }
-            else if(c.Boundary==1)DistanceField("Radius (m)",c.Radius,v=>c.Radius=v);
+            else if(c.Boundary==1)DistanceField("Radius (m)",c.Radius,v=>c.Radius=v,1);
+            if(c.Boundary!=2)DistanceField("Line width (m)",c.LineWidth,v=>c.LineWidth=v,1,1);
             Pair("Attack arrow",ChoiceBox(new[]{"Hidden","Both sides","Attack only","Defense only"},c.Arrow,i=>c.Arrow=i));
             Heading("Workbench preview");
             DynamicRow(EditorTheme.Button("Randomize preview",()=>RequestDynamic("dynamicpreview"),true),37);
@@ -266,20 +301,24 @@ namespace TvtLobby.MissionEditor
         void DrawDynamic(Graphics g,MapProjection projection)
         {
             var data=dynamicPreview;if(data==null)return;
+            var attackColor=draft.Dynamic.SideColor(true);var defenseColor=draft.Dynamic.SideColor(false);
             foreach(var line in data.Lines)
             {
                 var points=line.X.Select((x,i)=>projection.Screen(x,line.Z[i])).ToArray();
-                var color=line.Role==2||line.Role==6?Color.DeepSkyBlue:line.Role==4?EditorTheme.Amber:Color.Salmon;
-                using(var pen=new Pen(color,3))
+                var color=line.Role==2||line.Role==6?defenseColor:line.Role==4?EditorTheme.Amber:attackColor;
+                float stroke=line.LineWidth>0?(float)Math.Max(1,line.LineWidth*projection.PixelsPerMetre):3f;
+                using(var pen=new Pen(color,stroke))
                 {
+                    pen.LineJoin=System.Drawing.Drawing2D.LineJoin.Round;
                     if(line.Role>=5&&points.Length>0)g.DrawEllipse(pen,points[0].X-3,points[0].Y-3,6,6);
+                    if(line.Role==3&&points.Length>=3)using(var brush=new SolidBrush(color))g.FillPolygon(brush,points);
                     if(line.Closed!=0&&points.Length>=3)g.DrawPolygon(pen,points);
                     else if(points.Length>=2)g.DrawLines(pen,points);
                 }
             }
             var goal=projection.Screen(data.X,data.Z);var attack=projection.Screen(data.AX,data.AZ);var defense=projection.Screen(data.DX,data.DZ);
-            Label(g,"Attack",attack.X+10,attack.Y-24,Color.Salmon);
-            Label(g,"Defense",defense.X+10,defense.Y-24,Color.DeepSkyBlue);
+            Label(g,"Attack",attack.X+10,attack.Y-24,attackColor);
+            Label(g,"Defense",defense.X+10,defense.Y-24,defenseColor);
             Label(g,draft.Dynamic.Task,goal.X+10,goal.Y-24,EditorTheme.Amber);
         }
     }
