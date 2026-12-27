@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+## 1.0.15
+
+Use with tvtLobby 1.0.43. This release keeps protocol 3.
+
+- New missions default to showing the killer, victims, weapons, distances and kill count immediately after death.
+- Freeze zone settings now explain where the warning starts and when crossing the boundary returns a player to the start.
+
 ## 1.0.14
 
 Use with tvtLobby 1.0.41. This release keeps protocol 3.
