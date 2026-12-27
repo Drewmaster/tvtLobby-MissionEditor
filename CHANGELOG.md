@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+## 1.0.16
+
+Use with tvtLobby 1.0.44 or 1.0.43. This release keeps protocol 3.
+
+- Export project saves the current mission and world, then creates a ZIP for the website with all saved scenarios and their resources.
+- File Explorer selects the new ZIP in Documents → tvtLobby Exports. Earlier exports stay in place.
+- The editor checks project structure and website size limits before finishing the ZIP. Uploading is a separate step.
+
 ## 1.0.15
 
 Use with tvtLobby 1.0.43. This release keeps protocol 3.

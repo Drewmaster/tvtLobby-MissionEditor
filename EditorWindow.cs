@@ -25,7 +25,7 @@ namespace TvtLobby.MissionEditor
         private readonly NumericUpDown maximum=new NumericUpDown();
         private readonly CheckBox autoMax=new EditorToggle();
         private readonly Label slotCount=new EditorLabel(),detailSource=new EditorLabel();
-        private readonly Button create,apply,save,restore;
+        private readonly Button create,apply,save,restore,exportProject;
         private FoundationReply view;
         private string baseline="",page="Mission guide";
         private bool busy,loading,dirty,conflict,saving;
@@ -53,7 +53,12 @@ namespace TvtLobby.MissionEditor
             var header=new TableLayoutPanel{Dock=DockStyle.Fill,ColumnCount=3,Padding=new Padding(8,14,24,14),BackColor=EditorTheme.Panel,Margin=Padding.Empty};header.ColumnStyles.Add(new ColumnStyle(SizeType.Percent,100));header.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));header.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
             var mission=EditorTheme.Stack();worldTitle=EditorTheme.Label("Connecting to Workbench…",13,null,true);world.Font=EditorTheme.Font(8);world.ForeColor=EditorTheme.Muted;world.AutoSize=true;world.UseMnemonic=false;world.MaximumSize=new Size(670,30);EditorTheme.Add(mission,worldTitle);EditorTheme.Add(mission,world);header.Controls.Add(mission);
             state.AutoSize=true;state.Font=EditorTheme.Font(8);state.ForeColor=EditorTheme.Green;state.Margin=new Padding(6,12,16,0);header.Controls.Add(state);
-            headerActions.AutoSize=true;headerActions.WrapContents=false;headerActions.Controls.Add(Button("Files & setup",()=>ShowPage("Files & setup")));save=Button("Save mission",async()=>await SaveMission(),true);headerActions.Controls.Add(save);header.Controls.Add(headerActions);frame.Controls.Add(header,1,0);
+            headerActions.AutoSize=true;headerActions.WrapContents=false;
+            headerActions.Controls.Add(Button("Files & setup",()=>ShowPage("Files & setup")));
+            exportProject=Button("Export project",async()=>await ExportProject());
+            headerActions.Controls.Add(exportProject);
+            save=Button("Save mission",async()=>await SaveMission(),true);
+            headerActions.Controls.Add(save);header.Controls.Add(headerActions);frame.Controls.Add(header,1,0);
             navigation.Dock=DockStyle.Fill;navigation.FlowDirection=FlowDirection.TopDown;navigation.WrapContents=false;navigation.AutoScroll=true;navigation.Padding=new Padding(12,20,12,0);navigation.BackColor=Color.FromArgb(27,32,36);
             AddNavCaption("START");AddNav("Mission guide");AddNavCaption("MISSION SETUP");AddNav("Files & setup");AddNav("Mission details");AddNav("Factions & alliances");AddNav("Mission settings");AddNav("Advanced settings");AddNav("Mods");AddNavCaption("SCENARIO");AddNav("Groups & vehicles");AddNav("Map, markers & zones");AddNav("Objectives");AddNav("Mission end");AddNav("Briefing");AddNavCaption("REVIEW");AddNav("Validation");frame.Controls.Add(navigation,0,1);
             var main=new TableLayoutPanel{Dock=DockStyle.Fill,ColumnCount=1,RowCount=3,Margin=Padding.Empty};main.RowStyles.Add(new RowStyle(SizeType.Absolute,55));main.RowStyles.Add(new RowStyle(SizeType.Absolute,98));main.RowStyles.Add(new RowStyle(SizeType.Percent,100));
@@ -151,6 +156,7 @@ namespace TvtLobby.MissionEditor
             bool forceDraft=(modsPage!=null&&modsPage.HasDraft)||(factionsPage!=null&&factionsPage.HasDraft)||(groupsPage!=null&&groupsPage.HasDraft)||(settingsPage!=null&&settingsPage.HasDraft)||(advancedPage!=null&&advancedPage.HasDraft);
             forceDraft=forceDraft||(freezeZonesPage!=null&&freezeZonesPage.HasDraft)||(endPage!=null&&endPage.HasDraft)||(objectivesPage!=null&&objectivesPage.HasDraft)||(briefingPage!=null&&briefingPage.HasDraft);
             save.Enabled=connected&&!conflict;save.Text=dirty||forceDraft?"Apply & save mission":"Save mission";create.Enabled=connected&&view.CanCreate==1;apply.Enabled=connected&&view.Ready==1&&dirty&&!conflict;
+            exportProject.Enabled=connected&&!conflict&&view.Ready==1&&!String.IsNullOrWhiteSpace(view.AddonRoot);
             restore.Enabled=connected&&File.Exists(MissionDrafts.PathFor(view.WorldPath));
             foreach(Control c in toolbar.Controls)if(c is Button)c.Enabled=!busy&&!saving&&(c.Text=="Refresh"||connected&&!dirty&&!forceDraft);
             state.Text=busy?"Working…":conflict?"Workbench changed · draft kept":dirty||forceDraft?"Unsaved changes · Apply & save":view!=null&&view.Pending!=0?"Applied · save required":"Connected";
@@ -334,19 +340,20 @@ namespace TvtLobby.MissionEditor
             if(briefingPage.HasDraft)pending.Add(new PendingEdit{Page="Briefing",Error=()=>briefingPage.DraftError,Apply=briefingPage.ApplyPending});
             return pending;
         }
-        private async Task SaveMission()
+        private async Task<bool> SaveMission()
         {
-            if(busy||saving||view==null||connectionFailed)return;
+            if(busy||saving||view==null||connectionFailed||conflict)return false;
             saveFailed=false;
             var pending=PendingEdits();
             // Validate every draft before the first write, then recheck as dependencies change.
-            foreach(var edit in pending){string error=edit.Error();if(error!=null){saveFailed=true;ShowPage(edit.Page);status.Text="Mission was not saved. "+edit.Page+": "+error;return;}}
+            foreach(var edit in pending){string error=edit.Error();if(error!=null){saveFailed=true;ShowPage(edit.Page);status.Text="Mission was not saved. "+edit.Page+": "+error;return false;}}
             saving=true;UpdateActions();
             try{
-                foreach(var edit in pending){string error=edit.Error();if(error!=null||!await edit.Apply()){saveFailed=true;ShowPage(edit.Page);status.Text="Save stopped at "+edit.Page+". "+(error??status.Text)+" Other drafts are retained; already applied changes have not been saved yet.";return;}}
+                foreach(var edit in pending){string error=edit.Error();if(error!=null||!await edit.Apply()){saveFailed=true;ShowPage(edit.Page);status.Text="Save stopped at "+edit.Page+". "+(error??status.Text)+" Other drafts are retained; already applied changes have not been saved yet.";return false;}}
                 if(!await Execute("save")){saveFailed=true;status.Text="Mission was not saved. "+status.Text;}
             }catch(Exception e){saveFailed=true;status.Text="Save stopped: "+e.Message+". Unapplied drafts are retained.";}
             finally{saving=false;if(!IsDisposed)UpdateActions();}
+            return !saveFailed;
         }
         private void ConnectionError(string message)
         {

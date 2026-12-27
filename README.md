@@ -2,11 +2,11 @@
 
 Use Mission Editor to set up and edit your tvtLobby missions in Arma Reforger Workbench.
 
-**[Download Mission Editor 1.0.15 (ZIP)](https://github.com/Drewmaster/tvtLobby-MissionEditor/releases/download/v1.0.15/tvtLobby-MissionEditor-1.0.15.zip)**
+**[Download Mission Editor 1.0.16 (ZIP)](https://github.com/Drewmaster/tvtLobby-MissionEditor/releases/download/v1.0.16/tvtLobby-MissionEditor-1.0.16.zip)**
 
-Use **tvtLobby 1.0.43** with this editor. Restart Workbench after updating the addon. Install this editor ZIP manually even if Workbench still accepts your previous version.
+Use **tvtLobby 1.0.44** with this editor. Restart Workbench after updating the addon. Install this editor ZIP manually even if Workbench still accepts your previous version.
 
-Version 1.0.15 shows when players return to their starts during freeze. New missions reveal personal combat statistics immediately after death by default.
+Click **Export project** next to **Save mission** to save the current mission and world and create a website-ready ZIP. File Explorer selects the new archive in **Documents → tvtLobby Exports**. The archive includes all saved scenarios in this project. Review the contents before sharing it. Nothing is uploaded automatically.
 
 ## Install
 
