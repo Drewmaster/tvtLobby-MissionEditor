@@ -10,6 +10,8 @@ namespace TvtLobby.MissionEditor
         void BuildVanillaSettings()
         {
             var hud=Section("Notifications & HUD");
+            tabs.Group(hud,"View distance","Limits how far players can see during this mission.");
+            Number(hud,"MaxViewDistance","Maximum view distance (m)","500–10000 metres. Lower player and server limits still apply. The network streaming range stays unchanged.",500,10000);
             tabs.Group(hud,"Friendly nametags","Names above friendly characters during play. Spectator names are configured separately.");
             Choice(hud,"FriendlyNametagMode","Friendly names",new[]{"Use mission default","Disabled","Custom distance"},"Mission default preserves the world's native nametag configuration. Custom distance uses vanilla friendly nametags and keeps the native visibility and player/AI filters.");
             Number(hud,"FriendlyNametagDistance","Maximum distance (m)","1–500 metres. The same limit applies with scopes and binoculars; distant markers are hidden too.",1,500);

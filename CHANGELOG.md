@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+## 1.0.17
+
+Use with tvtLobby 1.0.46. This release keeps protocol 3.
+
+- Set a mission's maximum view distance in **Notifications & HUD → View distance**. The default is 3,500 m and the range is 500 to 10,000 m.
+- Lower personal and server limits still apply. With an older Workbench integration the field is disabled.
+
 ## 1.0.16
 
 Use with tvtLobby 1.0.44 or 1.0.43. This release keeps protocol 3.
