@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+## 1.0.18
+
+Use with tvtLobby 1.0.47. This release keeps protocol 3.
+
+- In **Map → Vertical limits**, set a floor and ceiling for an objective zone or battlefield boundary. Choose heights relative to the zone origin or above sea level. Apply the changes and select the zone in World Editor to preview it.
+- In **Mission End**, require a minimum number of objectives to be true at the same time. The shared timer keeps running while the minimum is met, even if the individual objectives change.
+- Use current zone presence to check a zone formula independently of its owner or capture timer.
+
 ## 1.0.17
 
 Use with tvtLobby 1.0.46. This release keeps protocol 3.

@@ -58,6 +58,34 @@ namespace TvtLobby.MissionEditor
             EditorTheme.Add(rows,follow);
             Note("Follow tracks the entity during play and hides the marker if it is deleted. Off uses its starting position.");
         }
+        void ZoneHeight(MapRow row)
+        {
+            if(scene==null||scene.ZoneHeightVersion!=1)return;
+            Heading("Vertical limits");
+            Choice("Height reference",new[]{"Unlimited","Relative to zone origin","Above sea level"},row.HeightMode,v=>{
+                row.HeightFields=true;
+                row.HeightMode=v;
+                ShowRow(row,scene,assets);
+            });
+            if(row.HeightMode==0){Note("All elevations count. Select the zone in World Editor to preview its outline.");return;}
+            bool relative=row.HeightMode==1;
+            if(relative)Note(String.IsNullOrEmpty(row.Key)?"The first point sets the new zone origin.":"Offsets from the zone origin at "+row.HeightOrigin.ToString("0.##")+" m above sea level.");
+            else Note("Fixed elevations in metres above sea level. Negative values are below sea level.");
+            var range=EditorTheme.Label("",9,EditorTheme.Muted);
+            Action update=()=>{
+                range.ForeColor=row.HeightBottom<row.HeightTop?EditorTheme.Muted:EditorTheme.Amber;
+                if(row.HeightBottom>=row.HeightTop)range.Text="The lower limit must be below the upper limit.";
+                else {
+                    range.Text="Height "+(row.HeightTop-row.HeightBottom).ToString("0.##")+" m";
+                    if(relative&&!String.IsNullOrEmpty(row.Key))range.Text+=" · "+(row.HeightOrigin+row.HeightBottom).ToString("0.##")+" to "+(row.HeightOrigin+row.HeightTop).ToString("0.##")+" m above sea level";
+                }
+            };
+            NumberField(relative?"Bottom offset (m)":"Bottom (m)",row.HeightBottom,-1000000,1000000,v=>{row.HeightBottom=v;row.HeightFields=true;update();},2);
+            NumberField(relative?"Top offset (m)":"Top (m)",row.HeightTop,-1000000,1000000,v=>{row.HeightTop=v;row.HeightFields=true;update();},2);
+            update();EditorTheme.Add(rows,range);
+            Note("Both limits are included. Apply and select the zone in World Editor for a 3D preview.");
+            if(row.Kind=="Zone")Note("Freeze areas use only the horizontal outline.");
+        }
         public void ShowRow(MapRow row,MapReply value,MapAssets images)
         {
             mapRow=row;scene=value;assets=images;SelectedObject=null;
@@ -70,7 +98,7 @@ namespace TvtLobby.MissionEditor
             if(row.Kind=="FreezeCircle") { Note("The warning starts at the inner radius. Leaving your faction's combined territory during freeze is fatal.");GroupAssignments(row);return; }
             if(row.Kind=="Boundary") { SelectedObject=new BoundaryProperties(row);Note("This boundary controls return to the battlefield. Empty audience and groups means everyone.");Subjects("Apply restriction to",row.AppliesTo);BoundaryGroups(row); }
             if(row.Kind=="Zone") { Heading("Zone contour");Note("Use this existing contour in Objectives, or assign it to groups as a manual freeze area below.");GroupAssignments(row); }
-            if(row.Kind=="Zone"||row.Kind=="Boundary") {Toggle("Show this contour on the game map",row.ShowMap,v=>{row.ShowMap=v;ShowRow(row,scene,assets);});if(!row.ShowMap)return;}
+            if(row.Kind=="Zone"||row.Kind=="Boundary") {ZoneHeight(row);Toggle("Show this contour on the game map",row.ShowMap,v=>{row.ShowMap=v;ShowRow(row,scene,assets);});if(!row.ShowMap)return;}
             var style=row.Style??new MapStyle{PixelSize=56*row.Scale,Tint=scene!=null&&row.ColorIndex>=0&&row.ColorIndex<scene.Colors.Count?scene.Colors[row.ColorIndex]:"1 1 1 1"};
             if(row.Kind=="Icon")SourceFields(row);
             Heading("Appearance · live on map");

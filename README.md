@@ -2,9 +2,11 @@
 
 Use Mission Editor to set up and edit your tvtLobby missions in Arma Reforger Workbench.
 
-**[Download Mission Editor 1.0.17 (ZIP)](https://github.com/Drewmaster/tvtLobby-MissionEditor/releases/download/v1.0.17/tvtLobby-MissionEditor-1.0.17.zip)**
+**[Download Mission Editor 1.0.18 (ZIP)](https://github.com/Drewmaster/tvtLobby-MissionEditor/releases/download/v1.0.18/tvtLobby-MissionEditor-1.0.18.zip)**
 
-Use **tvtLobby 1.0.46** with this editor. Restart Workbench after updating the addon. Install this editor ZIP manually even if Workbench still accepts your previous version.
+Use **tvtLobby 1.0.47** with this editor. Restart Workbench after updating the addon. Install this editor ZIP manually even if Workbench still accepts your previous version.
+
+In **Map → Vertical limits**, set the height range of an objective zone or battlefield boundary. In **Mission End**, set how many objectives must hold at once and for how long.
 
 In **Notifications & HUD → View distance**, set the maximum view distance for the mission. The default is 3,500 m. Players keep any lower personal limit.
 

@@ -115,7 +115,7 @@ namespace TvtLobby.MissionEditor
             var left=new Panel{Dock=DockStyle.Fill,Padding=new Padding(0,0,16,0)};var right=new Panel{Dock=DockStyle.Fill};layout.Controls.Add(left);layout.Controls.Add(right);
             var list=ScrollBody(left);EditorTheme.Add(list,EditorTheme.Button("+ Add outcome rule",()=>AddRule(0)));
             var rules=draft.Rules.Where(x=>x.Type==0).ToList();if(selected==null||!rules.Contains(selected))selected=rules.FirstOrDefault();
-            foreach(var r in rules){var row=new EditorButton{Text=r.Name,Detail=(r.Any==0?"All":"Any")+" · "+r.Requirements.Count+" conditions\n"+(r.Draw!=0?"Draw":LabelOf(r.Winner)),Navigation=true,Selected=r==selected,AutoSize=false,Height=95};row.Click+=(s,e)=>{selected=r;Render();};EditorTheme.Add(list,row);}
+            foreach(var r in rules){var row=new EditorButton{Text=r.Name,Detail=(r.MinimumObjectives>0?"At least "+r.MinimumObjectives+" of "+r.Requirements.Count:(r.Any==0?"All":"Any")+" · "+r.Requirements.Count+" conditions")+(r.HoldSeconds>0?" · "+r.HoldSeconds+" s":"")+"\n"+(r.Draw!=0?"Draw":LabelOf(r.Winner)),Navigation=true,Selected=r==selected,AutoSize=false,Height=95};row.Click+=(s,e)=>{selected=r;Render();};EditorTheme.Add(list,row);}
             var form=ScrollBody(right);EditorTheme.Add(form,Toggle("Enable objective outcomes",draft.ObjectivesEnabled,v=>draft.ObjectivesEnabled=v));
             if(selected!=null)RuleForm(form,selected);else{EditorTheme.Add(form,EditorTheme.Label("Several ways to win",15,null,true));Note(form,"Each rule can combine several objectives. Existing tasks from World Editor appear in the selectors; no technical IDs need to be typed.");EditorTheme.Add(form,EditorTheme.Button("+ Add outcome rule",()=>AddRule(0),true));}
             Note(form,"Simultaneous results: objectives → critical losses → time. Equal priority compares living participants, then freeze-end participants. Complete equality resolves to a draw.");
@@ -124,20 +124,44 @@ namespace TvtLobby.MissionEditor
         {
             EditorTheme.Add(form,EditorTheme.Field("Rule name",TextInput(r.Name,v=>r.Name=v)));
             EditorTheme.Add(form,Toggle("Enable this rule",r.Enabled,v=>r.Enabled=v));
-            if(r.Fallback==0){Requirements(form,r);EditorTheme.Add(form,EditorTheme.Field("Combine requirements",Mode(new[]{"All conditions","Any condition"},r.Any,v=>r.Any=v)));}
+            if(r.Fallback==0)
+            {
+                Requirements(form,r);
+                var modes=r.Type==0?new[]{"All conditions","Any condition","At least N objectives"}:new[]{"All conditions","Any condition"};
+                var combine=Mode(modes,r.MinimumObjectives>0?2:r.Any,v=>{
+                    r.Any=v==1?1:0;
+                    r.MinimumObjectives=v==2?Math.Max(1,r.Requirements.Count-1):0;
+                    Render();
+                });
+                EditorTheme.Add(form,EditorTheme.Field("Combine requirements",combine));
+                if(r.Type==0)
+                {
+                    if(r.MinimumObjectives>0)
+                    {
+                        var count=Number(r.MinimumObjectives,Math.Max(1,Math.Max(r.MinimumObjectives,r.Requirements.Count)),v=>r.MinimumObjectives=(int)v);
+                        count.Minimum=1;
+                        EditorTheme.Add(form,EditorTheme.Field("Minimum objectives (of "+r.Requirements.Count+")",count));
+                    }
+                    EditorTheme.Add(form,EditorTheme.Field("Continuous hold (seconds)",Number(r.HoldSeconds,604800,v=>r.HoldSeconds=(int)v)));
+                    Note(form,"0 seconds ends the mission immediately. The same clock keeps running while enough conditions are met, even if the set changes. Falling below the minimum resets it.");
+                }
+            }
             var result=Card("Final result");ResultFields(result,r);EditorTheme.Add(form,result);EditorTheme.Add(form,EditorTheme.Button("Remove rule",()=>Remove(r)));
         }
         void Requirements(TableLayoutPanel form,EndRule r)
         {
             var p=Card(r.Type==2?"Conditions at timeout":"Objective conditions");EditorTheme.Add(form,p);
-            if(draft.Objectives.Count==0)Note(p,"No objectives exist yet. Add tasks in World Editor; the dedicated Objectives editor is the next implementation stage.");
+            if(draft.Objectives.Count==0)Note(p,"No objectives exist yet. Add a task in Objectives first.");
             foreach(var req in r.Requirements)
             {
                 var row=EditorTheme.Stack();row.Margin=new Padding(0,4,0,15);
                 var objectives=Choose(draft.Objectives,req.Objective,k=>{req.Objective=k;var entry=draft.Objectives.FirstOrDefault(x=>x.Key==k);req.Fact=entry!=null&&entry.Control!=0?0:2;req.Subject=entry==null?"":entry.Owners.FirstOrDefault()??"";Render();},"Choose objective…");
                 EditorTheme.Add(row,EditorTheme.Field("Objective",objectives));
                 var known=draft.Objectives.FirstOrDefault(x=>x.Key==req.Objective);bool control=known!=null&&known.Control!=0;
-                var fact=Mode(control?new[]{"Captured","Controls now"}:new[]{"Completed","Failed"},control?req.Fact:req.Fact-2,v=>{req.Fact=v+(control?0:2);Render();});
+                bool zone=r.Type==0&&known!=null&&known.TaskClass=="tvtLobby_ZoneCaptureModule";
+                var facts=zone?new[]{"Captured","Controls now","Meets zone conditions now"}:control?new[]{"Captured","Controls now"}:new[]{"Completed","Failed"};
+                var fact=Mode(facts,req.Fact==4?2:control?req.Fact:req.Fact-2,v=>{req.Fact=zone&&v==2?4:v+(control?0:2);Render();});
+                if(zone&&req.Fact==4)Note(row,"Checks current presence and the zone formula, regardless of owner or capture time.");
                 var owners=SubjectOptions.Visible(draft.Subjects,new[]{req.Subject},draft.Subjects.Where(x=>known==null||known.Owners.Contains(x.Key)||req.Fact==1&&known.InitialOwner==x.Key).Select(x=>x.Key));
                 EditorTheme.Add(row,EditorTheme.Pair(EditorTheme.Field("Required fact",fact),EditorTheme.Field("For this side",Choose(owners,req.Subject,k=>req.Subject=k,"Choose side…"))));
                 var remove=EditorTheme.Button("Remove condition",()=>{r.Requirements.Remove(req);Render();Changed();});EditorTheme.Add(row,remove);EditorTheme.Add(p,row);

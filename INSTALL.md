@@ -2,7 +2,7 @@
 
 Download the Mission Editor ZIP from [GitHub Releases](https://github.com/Drewmaster/tvtLobby-MissionEditor/releases/latest).
 
-**Use Mission Editor 1.0.17 with tvtLobby 1.0.46.** Restart Workbench after updating the addon. The launcher may still accept 1.0.11. To set a mission view distance limit, close the editor and replace the installed folder with the one from this ZIP.
+**Use Mission Editor 1.0.18 with tvtLobby 1.0.47.** Restart Workbench after updating the addon. To use vertical zone limits and the new mission end conditions, replace the installed editor folder with the one in this ZIP even if your older version still opens.
 
 1. Open your saved mission in Workbench with **tvtLobby** enabled as a dependency.
 2. Click **tvtLobby Mission Editor** in the World Editor toolbar or select **Plugins → tvtLobby: Mission Editor**. In the dialog, click **Open install folder**.
@@ -30,6 +30,7 @@ With earlier addon versions, open the install folder and replace **tvtLobby-Miss
 
 | tvtLobby addon | Mission Editor package |
 | --- | --- |
+| 1.0.47 | 1.0.18 |
 | 1.0.46 | 1.0.17 |
 | 1.0.44–1.0.45 | 1.0.16 |
 | 1.0.43 | 1.0.15 or 1.0.16 |

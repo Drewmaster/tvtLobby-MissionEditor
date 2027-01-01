@@ -98,6 +98,11 @@ namespace TvtLobby.MissionEditor
         public double Scale { get; set; }
         public double Width { get; set; }
         public double ReturnSeconds { get; set; }
+        public int HeightMode { get; set; }
+        public double HeightBottom { get; set; }
+        public double HeightTop { get; set; }
+        public double HeightOrigin { get; set; }
+        public bool HeightFields { get; set; }
         public double Radius { get; set; }
         public double WarnRadius { get; set; }
         public bool KillAfterDeadline { get; set; }
@@ -109,6 +114,7 @@ namespace TvtLobby.MissionEditor
             ShowOn=new List<MapVisibilityEvent>();HideOn=new List<MapVisibilityEvent>();Subjects=new List<MapRuleSubject>();AppliesTo=new List<MapRuleSubject>();BoundaryGroups=new List<string>();
             Key = Name = Source = Description = AudienceIds = ""; Title = "New marker";
             DuringFreeze=AfterFreeze=true; Kind = "Icon"; Enabled = InitiallyVisible = true; Phases = 54;
+            HeightFields = true; HeightTop = 3;
             Scale = 1; Width = 2; ReturnSeconds = 30; Radius = 50; WarnRadius = 40;
             Stroke = "0.9 0.65 0.27 0.9"; Fill = "0.9 0.65 0.27 0.12"; Points = new List<MapPoint>();
         }
@@ -126,6 +132,7 @@ namespace TvtLobby.MissionEditor
     {
         public List<MapPlace> Places { get; set; }
         public int MarkerSourceVersion{get;set;}
+        public int ZoneHeightVersion{get;set;}
         public List<MarkerSourceOption> MarkerSources{get;set;}
         public int DynamicVersion{get;set;} public DynamicPreview DynamicPreview{get;set;}
         public int RandomStartsVersion{get;set;} public string RandomStartsProblem{get;set;}

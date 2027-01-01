@@ -56,7 +56,7 @@ namespace TvtLobby.MissionEditor
     }
     public sealed class EndRule
     {
-        public int Index{get;set;} public int Type{get;set;} public int Enabled{get;set;} public int Draw{get;set;} public int Any{get;set;} public int Fallback{get;set;} public int ThresholdMode{get;set;}
+        public int Index{get;set;} public int Type{get;set;} public int Enabled{get;set;} public int Draw{get;set;} public int Any{get;set;} public int MinimumObjectives{get;set;} public int HoldSeconds{get;set;} public int Fallback{get;set;} public int ThresholdMode{get;set;}
         public string Name{get;set;} public string Winner{get;set;} public string Subject{get;set;} public string Message{get;set;}
         public string SelectedSubject{get{return Subject;}set{Subject=value;}}
         public int AutoLosers{get;set;} public decimal Threshold{get;set;}
@@ -106,8 +106,10 @@ namespace TvtLobby.MissionEditor
                 }
                 if(r.Type==0&&r.Enabled!=0&&r.Requirements.Count==0)return "Choose at least one objective condition.";
                 if(r.Fallback!=0&&r.Requirements.Count!=0)return "The default timeout has no objective conditions.";
+                if(r.MinimumObjectives<0||r.MinimumObjectives>r.Requirements.Count||r.HoldSeconds<0||r.HoldSeconds>604800||(r.Type!=0&&(r.MinimumObjectives!=0||r.HoldSeconds!=0)))return "Check minimum objective count and hold duration.";
+                if(r.MinimumObjectives>0&&r.Requirements.Select(q=>q.Objective).Distinct().Count()!=r.Requirements.Count)return "Use each objective once for a minimum count.";
                 foreach(var q in r.Requirements)
-                    if(!Objectives.Any(x=>x.Key==q.Objective&&(x.Slots!=0||r.Enabled==0)&&(x.Owners.Contains(q.Subject)||q.Fact==1&&x.InitialOwner==q.Subject)&&(x.Control!=0?q.Fact<2:q.Fact>=2))||q.Fact<0||q.Fact>3||!Known(q.Subject,false))return "Choose enabled objectives, a supported fact and a participating subject.";
+                    if(!Objectives.Any(x=>x.Key==q.Objective&&(x.Slots!=0||r.Enabled==0)&&(x.Owners.Contains(q.Subject)||q.Fact==1&&x.InitialOwner==q.Subject)&&(q.Fact==4?r.Type==0&&x.TaskClass=="tvtLobby_ZoneCaptureModule":(x.Control!=0?q.Fact<2:q.Fact>=2)))||q.Fact<0||q.Fact>4||!Known(q.Subject,false))return "Choose enabled objectives, a supported fact and a participating subject.";
             }
             return null;
         }
