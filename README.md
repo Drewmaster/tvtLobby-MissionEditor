@@ -2,9 +2,11 @@
 
 Use Mission Editor to set up and edit your tvtLobby missions in Arma Reforger Workbench.
 
-**[Download Mission Editor 1.0.18 (ZIP)](https://github.com/Drewmaster/tvtLobby-MissionEditor/releases/download/v1.0.18/tvtLobby-MissionEditor-1.0.18.zip)**
+**[Download Mission Editor 1.0.19 (ZIP)](https://github.com/Drewmaster/tvtLobby-MissionEditor/releases/download/v1.0.19/tvtLobby-MissionEditor-1.0.19.zip)**
 
-Use **tvtLobby 1.0.47** with this editor. Restart Workbench after updating the addon. Install this editor ZIP manually even if Workbench still accepts your previous version.
+Use **tvtLobby 1.0.48** with this editor. Restart Workbench after updating the addon. Install this editor ZIP manually even if Workbench still accepts your previous version.
+
+New missions show the spectator killfeed by default. Change it in **Advanced settings → Spectator → Information**.
 
 In **Map → Vertical limits**, set the height range of an objective zone or battlefield boundary. In **Mission End**, set how many objectives must hold at once and for how long.
 

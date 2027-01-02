@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+## 1.0.19
+
+Use with tvtLobby 1.0.48. This release keeps protocol 3.
+
+- New missions show recent kills to spectators by default. Spectators can hide the feed in their settings.
+- In **Advanced settings → Spectator → Information**, choose whether spectators can see the killfeed. When the killer is known, both players must be visible to the spectator. Existing explicit choices are preserved.
+
 ## 1.0.18
 
 Use with tvtLobby 1.0.47. This release keeps protocol 3.

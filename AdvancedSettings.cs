@@ -41,7 +41,7 @@ namespace TvtLobby.MissionEditor
         public int SpecMapAudience {get;set;}
         public int SpecVoiceRooms {get;set;} public int SpecVoiceRoomLimit {get;set;} public int SpecVoiceRoomCapacity {get;set;} public int SpecHints {get;set;} public int SpecStatsBasic {get;set;} public int SpecStatsKills {get;set;} public int SpecStatsKiller {get;set;} public int SpecStatsVictims {get;set;} public int SpecStatsWeapon {get;set;} public int SpecStatsDistance {get;set;} public int SpecStatsDelay {get;set;}
         public string Problem {get;set;}
-        public AdvancedSettings(){SpecMapAudience=1;FriendlyNametagMode=2;FriendlyNametagDistance=3;MaxViewDistance=3500;SpecVoiceRooms=1;SpecVoiceRoomLimit=8;SpecVoiceRoomCapacity=16;SpecHints=3;SpecStatsBasic=1;SpecStatsKills=1;SpecStatsKiller=1;SpecStatsVictims=1;SpecStatsWeapon=1;SpecStatsDistance=1;SpecStatsDelay=120;SpecHUD=3;SpecCard=3;SpecBlood=0;SpecCondition=0;SpecMap=3;SpecTags=3;SpecXray=3;SpecNight=2;SpecFooter=3;SpecFeed=0;SpecBlur=2;SpecHideUI=1;KeepBattlefieldItems=GMBudgets=OtherAI=1;VoiceMode=DeadVoice=DeadText=SharedAudience=Targets=FirstPerson=GoPro=Names=1;BotAccess=2;Problem="";MarkerLimit=20;StartMarkers=StartEmpty=StartAudience=StartAdminSame=StartHide=StartKeepIndex=StartLabels=StartAll=1;StartCapture=StartShow=4;StartSize=48;KillfeedAudience=4;StartGroups=new List<string>();}
+        public AdvancedSettings(){SpecMapAudience=1;FriendlyNametagMode=2;FriendlyNametagDistance=3;MaxViewDistance=3500;SpecVoiceRooms=1;SpecVoiceRoomLimit=8;SpecVoiceRoomCapacity=16;SpecHints=3;SpecStatsBasic=1;SpecStatsKills=1;SpecStatsKiller=1;SpecStatsVictims=1;SpecStatsWeapon=1;SpecStatsDistance=1;SpecStatsDelay=120;SpecHUD=3;SpecCard=3;SpecBlood=0;SpecCondition=0;SpecMap=3;SpecTags=3;SpecXray=3;SpecNight=2;SpecFooter=3;SpecFeed=3;SpecBlur=2;SpecHideUI=1;KeepBattlefieldItems=GMBudgets=OtherAI=1;VoiceMode=DeadVoice=DeadText=SharedAudience=Targets=FirstPerson=GoPro=Names=1;BotAccess=2;Problem="";MarkerLimit=20;StartMarkers=StartEmpty=StartAudience=StartAdminSame=StartHide=StartKeepIndex=StartLabels=StartAll=1;StartCapture=StartShow=4;StartSize=48;KillfeedAudience=4;StartGroups=new List<string>();}
         public AdvancedSettings Clone(){var c=(AdvancedSettings)MemberwiseClone();c.StartGroups=new List<string>(StartGroups??new List<string>());return c;}
         public string Fingerprint(){var values=new SortedDictionary<string,object>(StringComparer.Ordinal);foreach(var p in GetType().GetProperties())values[p.Name]=p.GetValue(this,null);return new JavaScriptSerializer().Serialize(values);}
         public string Validate()
@@ -110,6 +110,7 @@ namespace TvtLobby.MissionEditor
             Check(spec,"FreeCamera","Free camera","Free flight does not reveal forbidden players in the list or on the map. Flight distance is not limited yet.");
             tabs.Group(spec,"Information","Shown only for permitted targets");
             var displayRules=new[]{"Off","On","Player choice (off by default)","Player choice (on by default)"};
+            Choice(spec,"SpecFeed","Spectator killfeed",displayRules,"Shows recent deaths to spectators. If the killer is known, both players must be within the spectator's allowed audience.");
             Choice(spec,"Names","Names and callsigns",displayRules); Choice(spec,"Health","Target health",displayRules); Choice(spec,"Weapon","Weapon name",displayRules);
             Choice(spec,"SpecHUD","Observed weapon HUD",displayRules);
             Choice(spec,"SpecCard","Observed player card",displayRules);
@@ -121,7 +122,6 @@ namespace TvtLobby.MissionEditor
             Choice(spec,"SpecXray","Targets through obstacles",displayRules);
             Choice(spec,"SpecNight","Spectator night view",displayRules);
             Choice(spec,"SpecFooter","Bottom control hints",displayRules);
-            Choice(spec,"SpecFeed","Spectator killfeed",displayRules);
             Choice(spec,"SpecBlur","Distant depth of field",displayRules);
             Choice(spec,"SpecHideUI","Allow hiding the interface",new[]{"Disabled","Allowed"});
             Choice(spec,"SpecMapPositions","Map positions",new[]{"Live","At own death"}); Choice(spec,"SpecMapGuests","Guests without a death snapshot",new[]{"No positions","Snapshot on admission","Live"}); Check(spec,"SpecMapSelectFrozen","Select live targets from frozen markers","This can reveal that a historical target is still available.");
